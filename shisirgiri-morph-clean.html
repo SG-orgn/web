@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shisirgiri.com.np</title>
+<style>
+  :root { --clay:#D97757; --ink:#141413; --cream:#F0EEE6; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; background:var(--cream); }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .wrap {
+    position:fixed; left:0; right:0; top:77%;
+    display:flex; justify-content:center; padding:0 5vw; text-align:center;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight:500; color:var(--ink);
+    font-size:clamp(1.4rem, 5.2vw, 3.4rem);
+    display:flex; flex-wrap:wrap; justify-content:center; gap:0 .35em;
+  }
+  h1 .word { display:flex; }
+  h1 span.ch {
+    display:inline-block; white-space:pre; opacity:0;
+    animation: letterIn 7s cubic-bezier(.2,.8,.2,1) infinite;
+    animation-delay: calc(var(--i) * .05s);
+  }
+  h1 .dom span.ch { color:var(--clay); font-weight:600; }
+  @keyframes letterIn {
+    0%        { opacity:0; transform:translateY(24px) scale(.8); }
+    12%       { opacity:1; transform:translateY(0) scale(1); }
+    80%       { opacity:1; transform:translateY(0) scale(1); }
+    94%, 100% { opacity:0; transform:translateY(-18px) scale(.9); }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="wrap"><h1 id="title" aria-label="this is shisirgiri.com.np"></h1></div>
+
+<script>
+/* ---------- title ---------- */
+(function () {
+  var h = document.getElementById('title'), i = 0;
+  [['this',''],['is',''],['shisirgiri.com.np','dom']].forEach(function (w) {
+    var d = document.createElement('div');
+    d.className = 'word ' + w[1];
+    w[0].split('').forEach(function (c) {
+      var s = document.createElement('span');
+      s.className = 'ch'; s.textContent = c;
+      s.style.setProperty('--i', i++);
+      d.appendChild(s);
+    });
+    h.appendChild(d);
+  });
+})();
+
+/* ---------- shape library (20 shapes, drawn in a 0..100 box) ---------- */
+function polar(fn, n) {
+  var d = '';
+  for (var k = 0; k < n; k++) {
+    var t = k / n * Math.PI * 2, r = fn(t);
+    d += (k ? 'L' : 'M') + (50 + r * Math.cos(t)).toFixed(2) + ' ' + (50 + r * Math.sin(t)).toFixed(2);
+  }
+  return d + 'Z';
+}
+function starPath() {
+  var d = '';
+  for (var k = 0; k < 10; k++) {
+    var t = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 20 : 46;
+    d += (k ? 'L' : 'M') + (50 + r * Math.cos(t)).toFixed(2) + ' ' + (50 + r * Math.sin(t)).toFixed(2);
+  }
+  return d + 'Z';
+}
+
+var SHAPES = [
+  /* 1  other  */ 'M12 50 A38 38 0 1 1 88 50 A38 38 0 1 1 12 50 Z',
+  /* 2  FLOWER */ polar(function (t) { return 22 + 22 * Math.pow(Math.abs(Math.cos(2.5 * t)), 0.55); }, 360),
+  /* 3  DOG 1  */ 'M50 12 C62 12 68 18 70 26 C82 22 92 34 90 56 C89 66 80 68 77 58 C78 66 76 76 70 82 C64 90 56 92 50 92 C44 92 36 90 30 82 C24 76 22 66 23 58 C20 68 11 66 10 56 C8 34 18 22 30 26 C32 18 38 12 50 12 Z',
+  /* 4  other  */ starPath(),
+  /* 5  CAT 1  */ 'M18 12 L38 30 C46 28 54 28 62 30 L82 12 C86 30 88 40 88 52 C88 74 72 90 50 90 C28 90 12 74 12 52 C12 40 14 30 18 12 Z',
+  /* 6  other  */ 'M50 10 L92 46 L80 46 L80 90 L20 90 L20 46 L8 46 Z',
+  /* 7  DOG 2  */ 'M8 28 C10 26 14 30 18 40 C30 38 56 38 70 42 C72 34 74 28 80 22 C84 17 92 19 94 27 L99 34 C99 38 95 40 90 40 C86 42 84 46 82 52 C82 62 80 70 80 74 L80 92 L71 92 L68 76 C58 78 42 78 32 76 L30 92 L21 92 L20 72 C16 62 14 52 12 44 C8 40 6 34 8 28 Z',
+  /* 8  other  */ 'M56 6 L22 54 L46 54 L38 94 L78 40 L54 40 Z',
+  /* 9  CAT 2  */ 'M34 6 L43 16 C47 15 53 15 57 16 L66 6 C68 12 69 20 67 26 C70 30 70 36 66 40 C76 50 80 66 78 80 C88 80 94 72 90 64 C96 74 92 90 76 92 L30 92 C20 92 18 80 22 70 C24 56 30 48 34 40 C30 36 30 30 33 26 C31 20 32 12 34 6 Z',
+  /* 10 other  */ 'M50 88 C10 58 6 30 24 18 C38 10 50 22 50 30 C50 22 62 10 76 18 C94 30 90 58 50 88 Z',
+  /* 11 other  */ 'M50 6 L74 36 L62 36 L82 64 L56 64 L56 92 L44 92 L44 64 L18 64 L38 36 L26 36 Z',
+  /* 12 CAT 3  */ 'M14 34 L18 22 L26 30 C30 29 34 30 36 32 C44 26 62 26 74 32 C80 30 84 24 84 14 C88 14 92 20 92 30 C92 40 86 46 80 48 C82 56 84 70 84 90 L74 90 L72 66 C62 70 46 70 36 66 L34 90 L24 90 L26 60 C22 54 22 48 24 44 C18 44 14 40 14 34 Z',
+  /* 13 other  */ 'M30 14 L70 14 L94 40 L50 92 L6 40 Z',
+  /* 14 other  */ 'M62 8 C30 12 12 38 18 62 C24 84 48 94 70 88 C50 80 40 60 46 40 C50 26 58 14 62 8 Z',
+  /* 15 other  */ 'M8 50 C20 28 44 22 64 38 L90 22 C86 36 86 64 90 78 L64 62 C44 78 20 72 8 50 Z',
+  /* 16 other  */ 'M50 50 C40 30 20 10 10 22 C2 34 14 50 30 52 C14 58 12 74 24 80 C38 86 46 66 50 56 C54 66 62 86 76 80 C88 74 86 58 70 52 C86 50 98 34 90 22 C80 10 60 30 50 50 Z',
+  /* 17 other  */ 'M26 76 C10 76 6 56 22 52 C20 36 38 28 48 38 C54 24 78 26 80 44 C96 44 98 74 80 76 Z',
+  /* 18 other  */ 'M10 78 L6 28 L30 50 L50 18 L70 50 L94 28 L90 78 Z',
+  /* 19 other  */ 'M6 46 L94 10 L72 90 L50 64 L36 78 L38 58 Z',
+  /* 20 other  */ 'M10 52 C10 24 30 8 50 8 C70 8 90 24 90 52 L62 52 L62 90 L38 90 L38 52 Z'
+];
+
+/* ---------- turn each path into N matching points ---------- */
+var N = 280, NS = 'http://www.w3.org/2000/svg';
+var tmpSvg = document.createElementNS(NS, 'svg'), tmpPath = document.createElementNS(NS, 'path');
+tmpSvg.appendChild(tmpPath);
+tmpSvg.setAttribute('style', 'position:absolute;width:0;height:0;visibility:hidden');
+document.body.appendChild(tmpSvg);
+
+function sample(d) {
+  tmpPath.setAttribute('d', d);
+  var L = tmpPath.getTotalLength(), pts = [], k, p;
+  for (k = 0; k < N; k++) { p = tmpPath.getPointAtLength(L * k / N); pts.push([p.x, p.y]); }
+  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  pts.forEach(function (q) {
+    minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]);
+    minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]);
+  });
+  var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, sc = 84 / Math.max(maxX - minX, maxY - minY);
+  pts = pts.map(function (q) { return [(q[0] - cx) * sc, (q[1] - cy) * sc]; });
+  var area = 0;
+  for (k = 0; k < N; k++) { var a = pts[k], b = pts[(k + 1) % N]; area += a[0] * b[1] - b[0] * a[1]; }
+  if (area < 0) pts.reverse();                 // make every outline run the same direction
+  var top = 0;
+  for (k = 1; k < N; k++) if (pts[k][1] < pts[top][1] - 1e-6) top = k;
+  return pts.slice(top).concat(pts.slice(0, top)); // start at the topmost point
+}
+var PTS = SHAPES.map(sample);
+
+/* ---------- canvas ---------- */
+var cv = document.getElementById('c'), ctx = cv.getContext('2d');
+var W, H, DPR, S;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  S = Math.min(W * 0.78, H * 0.5, 420);
+}
+window.addEventListener('resize', resize); resize();
+
+var CLAY = '#D97757', INK = '#141413';
+function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+var HOLD = 700, MORPH = 1500, CYCLE = HOLD + MORPH, T0 = performance.now();
+
+function frame(now) {
+  var el = Math.max(0, performance.now() - T0), t = el / 1000;
+  var idx = Math.floor(el / CYCLE) % PTS.length, local = el % CYCLE;
+  var from = PTS[idx], to = PTS[(idx + 1) % PTS.length];
+  var m = local < HOLD ? 0 : ease((local - HOLD) / MORPH);
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  var cx = W / 2, cy = H * 0.37;
+
+  /* morphing shape */
+  var squish = 1;
+  var bob = 0, wob = 0;
+  var sc = S / 92;
+  ctx.globalAlpha = 1;
+  function path() {
+    ctx.beginPath();
+    for (var k = 0; k < N; k++) {
+      var x = from[k][0] + (to[k][0] - from[k][0]) * m;
+      var y = from[k][1] + (to[k][1] - from[k][1]) * m;
+      k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  }
+  ctx.save();
+  ctx.translate(cx, cy + bob); ctx.rotate(wob); ctx.scale(sc * squish, sc / squish);
+  ctx.lineJoin = 'round';
+  ctx.save(); ctx.translate(4, 5); path(); ctx.fillStyle = INK; ctx.fill(); ctx.restore();  // hard shadow
+  path(); ctx.fillStyle = CLAY; ctx.fill();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.restore();
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
